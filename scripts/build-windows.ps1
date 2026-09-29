@@ -1,6 +1,7 @@
 param(
     [string]$JavaFxHome = $env:JAVAFX_HOME,
-    [string]$AppVersion = "1.0.0"
+    [string]$AppVersion = "1.0.0",
+    [switch]$SkipInstaller
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,6 +21,9 @@ $buildRoot = Join-Path $projectRoot "build\windows"
 $classesDir = Join-Path $buildRoot "classes"
 $inputDir = Join-Path $buildRoot "input"
 $distDir = Join-Path $projectRoot "dist"
+$installerDir = Join-Path $distDir "installer"
+$releaseDir = Join-Path $projectRoot "release"
+$appName = "TheUnbrokenGladiatorsRise"
 $sourceList = Join-Path $buildRoot "sources.txt"
 $appJar = Join-Path $inputDir "the-unbroken.jar"
 $iconPath = Join-Path $projectRoot "javafx-src\arena\fx\assets\icons\app-icon.ico"
@@ -28,12 +32,16 @@ if (-not (Test-Path $javaFxLib)) { throw "JavaFX library folder not found: $java
 if (-not (Test-Path $iconPath)) { throw "Application icon not found: $iconPath" }
 
 Remove-Item -LiteralPath $buildRoot -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force $classesDir, $inputDir, $distDir | Out-Null
+New-Item -ItemType Directory -Force $classesDir, $inputDir, $distDir, $installerDir, $releaseDir | Out-Null
 
 $sources = @()
 $sources += Get-ChildItem -Recurse -Filter *.java "src" | ForEach-Object { $_.FullName }
 $sources += Get-ChildItem -Recurse -Filter *.java "javafx-src" | ForEach-Object { $_.FullName }
-$sources | ForEach-Object { '"' + ($_.Replace('\', '/')) + '"' } | Set-Content -Encoding UTF8 $sourceList
+$sourceArguments = $sources | ForEach-Object { '"' + ($_.Replace('\', '/')) + '"' }
+# javac treats a UTF-8 BOM in an argument file as part of the first filename.
+# Windows PowerShell's Set-Content -Encoding UTF8 adds that BOM, so write the
+# argument file explicitly as UTF-8 without one (works in Windows PowerShell 5).
+[System.IO.File]::WriteAllLines($sourceList, [string[]]$sourceArguments, [System.Text.UTF8Encoding]::new($false))
 
 & javac --module-path $javaFxLib --add-modules javafx.controls,javafx.media `
     -encoding UTF-8 -d $classesDir "@$sourceList"
@@ -101,7 +109,7 @@ Remove-Item -LiteralPath $existingImage -Recurse -Force -ErrorAction SilentlyCon
     --main-jar "the-unbroken.jar" `
     --main-class "arena.fx.FxMain" `
     --module-path $javaFxLib `
-    --add-modules "javafx.controls,javafx.media" `
+    --add-modules "javafx.controls,javafx.media,java.desktop" `
     --icon $iconPath `
     --dest $distDir
 if ($LASTEXITCODE -ne 0) { throw "Windows application packaging failed." }
@@ -113,5 +121,66 @@ $runtimeBin = Join-Path $existingImage "runtime\bin"
 if (-not (Test-Path $javaFxBin)) { throw "JavaFX native library folder not found: $javaFxBin" }
 Copy-Item -Path (Join-Path $javaFxBin "*.dll") -Destination $runtimeBin -Force
 
-Write-Host "Windows build created: $existingImage"
-Write-Host "Launch with: $existingImage\TheUnbrokenGladiatorsRise.exe"
+Write-Host "Self-contained Windows app-image created: $existingImage"
+Write-Host "Launch with: $existingImage\$appName.exe"
+
+if ($SkipInstaller) {
+    Write-Host "Installer generation skipped by request."
+    return
+}
+
+$wixBin = $null
+if ($env:WIX -and (Test-Path (Join-Path $env:WIX "bin\candle.exe")) -and (Test-Path (Join-Path $env:WIX "bin\light.exe"))) {
+    $wixBin = Join-Path $env:WIX "bin"
+} else {
+    $candle = Get-Command "candle.exe" -ErrorAction SilentlyContinue
+    $light = Get-Command "light.exe" -ErrorAction SilentlyContinue
+    if ($candle -and $light) { $wixBin = Split-Path -Parent $candle.Source }
+}
+
+if (-not $wixBin) {
+    $commonWixFolders = @(
+        "${env:ProgramFiles(x86)}\WiX Toolset v3.11\bin",
+        "${env:ProgramFiles}\WiX Toolset v3.11\bin",
+        "${env:ProgramFiles(x86)}\WiX Toolset v3.14\bin",
+        "${env:ProgramFiles}\WiX Toolset v3.14\bin"
+    )
+    foreach ($candidate in $commonWixFolders) {
+        if ((Test-Path (Join-Path $candidate "candle.exe")) -and (Test-Path (Join-Path $candidate "light.exe"))) {
+            $wixBin = $candidate
+            break
+        }
+    }
+}
+
+if (-not $wixBin) {
+    Write-Warning "The app-image is ready, but the EXE installer was skipped because WiX Toolset 3.x was not found. Install WiX Toolset 3.14.1 (including candle.exe and light.exe), then run this script again. The existing app-image will be rebuilt first."
+    return
+}
+
+$env:PATH = "$wixBin;$env:PATH"
+$installerOutput = Join-Path $installerDir "$appName-$AppVersion.exe"
+$setupOutput = Join-Path $releaseDir "$appName-$AppVersion-Setup.exe"
+Remove-Item -LiteralPath $installerOutput -Force -ErrorAction SilentlyContinue
+
+& jpackage `
+    --type exe `
+    --name $appName `
+    --app-version $AppVersion `
+    --vendor "The Unbroken" `
+    --description "A gladiator's rise from the Ludus to freedom." `
+    --app-image $existingImage `
+    --icon $iconPath `
+    --dest $installerDir `
+    --win-menu `
+    --win-menu-group "The Unbroken" `
+    --win-shortcut `
+    --win-per-user-install `
+    --win-upgrade-uuid "8e60d83e-3cf8-4a34-bfb3-10e0e2d0d853"
+if ($LASTEXITCODE -ne 0) {
+    throw "Windows EXE installer creation failed. The tested app-image is still available at: $existingImage"
+}
+
+if (-not (Test-Path $installerOutput)) { throw "jpackage completed but installer was not found: $installerOutput" }
+Move-Item -LiteralPath $installerOutput -Destination $setupOutput -Force
+Write-Host "Windows installer created: $setupOutput"

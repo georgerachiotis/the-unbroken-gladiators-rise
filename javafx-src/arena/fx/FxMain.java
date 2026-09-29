@@ -68,11 +68,30 @@ public class FxMain extends Application {
     private AudioManager audioManager;
 
     public static void main(String[] args) {
-        launch(args);
+        StartupDiagnostics.installDefaultHandler();
+        try {
+            launch(args);
+        } catch (Throwable failure) {
+            StartupDiagnostics.reportFatal(failure);
+            if (failure instanceof Error) throw (Error) failure;
+            if (failure instanceof RuntimeException) throw (RuntimeException) failure;
+            throw new RuntimeException(failure);
+        }
     }
 
     @Override
-    public void start(Stage stage) {
+    public void start(Stage stage) throws Exception {
+        try {
+            initializeApplication(stage);
+        } catch (Throwable failure) {
+            StartupDiagnostics.reportFatal(failure);
+            if (failure instanceof Exception) throw (Exception) failure;
+            if (failure instanceof Error) throw (Error) failure;
+            throw new RuntimeException(failure);
+        }
+    }
+
+    private void initializeApplication(Stage stage) {
         audioManager = new AudioManager();
         BorderPane root = new BorderPane();
         root.getStyleClass().add("root-pane");
@@ -111,6 +130,7 @@ public class FxMain extends Application {
         battleSceneView.setBattleMessage("Create a gladiator, then choose your path.");
         setScreen(ScreenState.START);
         refresh();
+        StartupDiagnostics.markStartupComplete();
     }
 
     private VBox createNewGamePanel() {

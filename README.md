@@ -6,6 +6,18 @@ champion, and decide whether to continue fighting or purchase your freedom.
 The game is fully offline and the original console version remains in the
 repository as a reference implementation.
 
+## Download and Install (Windows)
+
+The current public build is a beta for 64-bit Windows 10/11. Download the
+`TheUnbrokenGladiatorsRise-0.9.2-Setup.exe` file from the
+[latest GitHub release](https://github.com/georgerachiotis/the-unbroken-gladiators-rise/releases/latest),
+open it, then start **The Unbroken: Gladiator's Rise** from the Start Menu or
+Desktop shortcut. The installer includes Java and JavaFX, so no separate Java
+installation or development tools are needed. The game works offline.
+
+Windows may show a SmartScreen warning because this beta installer is not code
+signed. Only run the installer downloaded from this repository's Releases page.
+
 ## How to Run
 
 To run the JavaFX build from the project root, install a JavaFX SDK and either
@@ -46,10 +58,11 @@ If you are using IntelliJ IDEA, configure the JavaFX SDK and run
 
 ## Windows Build
 
-Create a self-contained Windows application image from PowerShell:
+Create the self-contained Windows app-image and, when WiX Toolset 3.x is
+installed, a Windows installer:
 
 ```powershell
-.\scripts\build-windows.ps1
+.\scripts\build-windows.ps1 -AppVersion "0.9.2"
 ```
 
 The finished executable is written to:
@@ -58,8 +71,40 @@ The finished executable is written to:
 dist\TheUnbrokenGladiatorsRise\TheUnbrokenGladiatorsRise.exe
 ```
 
-The generated folder includes its own trimmed Java runtime. It can run without
-an IDE, a separate Java installation, or a manually configured `JAVAFX_HOME`.
+The generated folder includes its own Java runtime and JavaFX native libraries.
+It can run without an IDE or a separate Java installation.
+
+When WiX Toolset 3.x is available, the installer is written to
+`release\TheUnbrokenGladiatorsRise-<version>-Setup.exe`. It is built from the
+completed app-image and creates a Start Menu entry, desktop shortcut, per-user
+installation, and normal Windows uninstall entry. Install WiX Toolset 3.14.1 and
+make `candle.exe` and `light.exe` available on `PATH`, or set `WIX` to the WiX
+installation folder. If WiX is missing, the build still creates the app-image
+and prints the installer prerequisite. To build only the app-image, pass
+`-SkipInstaller` to the build script.
+
+Fatal startup errors are written to
+`%LOCALAPPDATA%\TheUnbrokenGladiatorsRise\logs\` and a plain-language message
+shows the log location. If `%LOCALAPPDATA%` is unavailable, the fallback is
+`.the-unbroken-gladiators-rise\logs` under the user's home folder.
+
+### Windows release checklist
+
+1. Build on Windows with `scripts\build-windows.ps1 -AppVersion "<version>"`.
+2. Launch from Desktop, Downloads, OneDrive, and a path with Greek or other
+   non-ASCII characters.
+3. Test on a Windows 10/11 computer without Java installed.
+4. Install using Setup; verify Start Menu and desktop shortcuts, launch, then
+   uninstall from Windows Settings.
+5. Save and reload a career. Check backgrounds, player/enemy/rival sprites,
+   music, and sound effects.
+6. For diagnostics, make a local test build with one required asset temporarily
+   unavailable. Confirm a dialog appears and a timestamped log contains
+   runtime/OS details and the stack trace. Restore the asset before release.
+
+The app-image and installer must be built on Windows. WiX Toolset 3.x is an
+additional prerequisite for the installer; the app-image itself builds without
+WiX. A clean Windows 10/11 machine check requires a second PC or clean VM.
 
 ## Gameplay Loop
 
