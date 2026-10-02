@@ -1,22 +1,53 @@
 # The Unbroken: Gladiator's Rise
 
-A single-player JavaFX gladiator RPG where you train a fighter, choose arena
-contracts, fight recurring rivals, buy equipment, save progress, challenge the
-champion, and decide whether to continue fighting or purchase your freedom.
-The game is fully offline and the original console version remains in the
-repository as a reference implementation.
+Train your gladiator, fight your way through the arena, face recurring rivals,
+and choose whether to pursue the championship or buy your freedom. The game is
+single-player and works offline.
 
 ## Download and Install (Windows)
 
-The current public build is a beta for 64-bit Windows 10/11. Download the
-`TheUnbrokenGladiatorsRise-0.9.2-Setup.exe` file from the
-[latest GitHub release](https://github.com/georgerachiotis/the-unbroken-gladiators-rise/releases/latest),
-open it, then start **The Unbroken: Gladiator's Rise** from the Start Menu or
-Desktop shortcut. The installer includes Java and JavaFX, so no separate Java
-installation or development tools are needed. The game works offline.
+**Windows 10/11 · 64-bit · Beta 0.9.2 · 112 MB**
 
-Windows may show a SmartScreen warning because this beta installer is not code
-signed. Only run the installer downloaded from this repository's Releases page.
+[Download the installer](https://github.com/georgerachiotis/the-unbroken-gladiators-rise/releases/download/v0.9.2-beta/TheUnbrokenGladiatorsRise-0.9.2-Setup.exe) · [Release notes and file details](https://github.com/georgerachiotis/the-unbroken-gladiators-rise/releases/tag/v0.9.2-beta)
+
+1. Download and open `TheUnbrokenGladiatorsRise-0.9.2-Setup.exe`.
+2. Follow the installer prompts.
+3. Start the game from the Start Menu or Desktop shortcut.
+
+The installer includes everything the game needs. You do not need to install
+Java or use an IDE. There is no Mac installer yet.
+
+**Security note:** This beta installer is not code-signed, so Windows
+SmartScreen or antivirus software may show a warning. Download it only from the
+official GitHub release linked above; do not disable antivirus protection.
+
+## How to Play
+
+Start a new career, play the short tutorial, then choose one main action each
+day: train, shop, rest, or take an arena contract. Battles are turn-based; manage
+health and stamina, learn enemy abilities, and use your equipment and items
+wisely. Named rivals appear as your fame grows. Three consecutive defeats end
+the career.
+
+Choose one of four gladiator classes and one of three difficulties:
+
+- **Murmillo** — durable and well-defended.
+- **Retiarius** — agile, with the most stamina.
+- **Dimachaerus** — starts with the highest strength.
+- **Thraex** — balanced, with a defensive lean.
+
+Reach 300 fame to unlock the Champion. After victory, you can keep fighting or
+save enough gold to purchase your freedom.
+
+Your careers are saved locally on your computer. The game does not require an
+internet connection to play.
+
+## Report a Problem
+
+If the game does not start or you find a bug, [open an issue on GitHub](https://github.com/georgerachiotis/the-unbroken-gladiators-rise/issues) and include what you were doing and any error message shown. Please do not post save files, which may contain your career data.
+
+<details>
+<summary>For developers: run or build from source</summary>
 
 ## How to Run
 
@@ -248,6 +279,8 @@ career. Audio volume, mute, the last selected difficulty, and adjustable UI
 positions are remembered between launches. Save files use readable named
 properties such as `player.hp`, `weapon.name`, and `rival.titus.defeats`, which
 makes them easier to inspect and extend safely.
+
+</details>
 
 ## Credits and third-party assets
 
