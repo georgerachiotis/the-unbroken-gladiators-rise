@@ -42,6 +42,20 @@ save enough gold to purchase your freedom.
 Your careers are saved locally on your computer. The game does not require an
 internet connection to play.
 
+## Screenshots
+
+### Create your gladiator in the Ludus
+
+Choose your gladiator's name, class, and difficulty before beginning a career.
+
+![The Ludus character creation screen](docs/images/ludus-character-creation.png)
+
+### Fight a rival in the arena
+
+Use attacks, class abilities, defense, and items in turn-based arena battles.
+
+![A rival battle in the arena](docs/images/arena-rival-battle.png)
+
 ## Report a Problem
 
 If the game does not start or you find a bug, [open an issue on GitHub](https://github.com/georgerachiotis/the-unbroken-gladiators-rise/issues) and include what you were doing and any error message shown. Please do not post save files, which may contain your career data.
